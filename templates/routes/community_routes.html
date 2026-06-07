@@ -1,0 +1,396 @@
+{% extends "base.html" %}
+
+{% block title %}Community Routes - RaastaBD{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="mb-2"><i class="fas fa-users me-2"></i>Community Shared Routes</h2>
+                            <p class="mb-0 opacity-75">Discover routes shared by other users. Upvote helpful routes!</p>
+                        </div>
+                        <button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#shareRouteModal" onclick="loadCurrentRouteForSharing()">
+                            <i class="fas fa-share-alt me-2"></i>Share Your Route
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-transparent">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Top Rated Routes</h5>
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-secondary active" onclick="filterRoutes('all')">All</button>
+                            <button class="btn btn-outline-secondary" onclick="filterRoutes('verified')">Verified</button>
+                            <button class="btn btn-outline-secondary" onclick="filterRoutes('top')">Top Rated</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body" id="routes-container">
+                    {% if routes %}
+                        {% for route in routes %}
+                        <div class="community-route-card border rounded p-3 mb-3" data-verified="{{ route.is_verified }}" data-score="{{ route.vote_score }}">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <div class="d-flex align-items-start gap-2 mb-2">
+                                        <h5 class="mb-0">{{ route.route_name or route.origin + ' → ' + route.destination }}</h5>
+                                        {% if route.is_verified %}
+                                        <span class="badge bg-success"><i class="fas fa-check-circle"></i> Verified</span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="text-muted small mb-2">{{ route.description or 'No description provided' }}</p>
+                                    <div class="d-flex gap-3 flex-wrap mb-2">
+                                        <span class="badge bg-primary">
+                                            <i class="fas fa-{{ 'bus' if route.transport_mode == 'bus' else 'motorcycle' if route.transport_mode == 'cng' else 'bicycle' if route.transport_mode == 'rickshaw' else 'subway' if route.transport_mode == 'mrt' else 'walking' if route.transport_mode == 'walk' else 'car' }}"></i>
+                                            {{ route.transport_mode|upper }}
+                                        </span>
+                                        <span class="badge bg-info">
+                                            <i class="fas fa-road"></i> {{ route.distance_km }} km
+                                        </span>
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-clock"></i> {{ route.estimated_time }} min
+                                        </span>
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-money-bill-wave"></i> {{ route.estimated_cost }} BDT
+                                        </span>
+                                    </div>
+                                    <div class="small text-muted">
+                                        <i class="fas fa-user me-1"></i> Shared by {{ route.user_name }}
+                                        <i class="fas fa-calendar ms-2 me-1"></i> {{ route.created_at[:10] }}
+                                    </div>
+                                </div>
+                                <div class="col-md-4 text-end">
+                                    <div class="d-flex justify-content-end gap-2 mb-2">
+                                        <button class="btn btn-sm btn-outline-success" onclick="voteRoute({{ route.id }}, 'upvote')">
+                                            <i class="fas fa-thumbs-up"></i> <span id="upvote-{{ route.id }}">{{ route.upvotes }}</span>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="voteRoute({{ route.id }}, 'downvote')">
+                                            <i class="fas fa-thumbs-down"></i> <span id="downvote-{{ route.id }}">{{ route.downvotes }}</span>
+                                        </button>
+                                    </div>
+                                    <div class="mt-2">
+                                        <button class="btn btn-sm btn-primary w-100 mb-1" onclick="useRoute({{ route.id }})">
+                                            <i class="fas fa-route me-1"></i>Use This Route
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary w-100" onclick="viewOnMap({{ route.id }})">
+                                            <i class="fas fa-map me-1"></i>View on Map
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-share-alt fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No community routes yet</p>
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#shareRouteModal" onclick="loadCurrentRouteForSharing()">
+                                Be the first to share a route!
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Share Route Modal -->
+<div class="modal fade" id="shareRouteModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-share-alt me-2"></i>Share Your Route</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="shareRouteForm">
+                    <div class="mb-3">
+                        <label class="form-label">Route Name</label>
+                        <input type="text" id="share_route_name" class="form-control" required placeholder="e.g., Secret shortcut to Mirpur">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea id="share_description" class="form-control" rows="3" placeholder="Why is this route better? Share tips..."></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">From</label>
+                            <input type="text" id="share_origin" class="form-control" placeholder="Starting point" readonly>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">To</label>
+                            <input type="text" id="share_dest" class="form-control" placeholder="Destination" readonly>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Transport Mode</label>
+                        <select id="share_mode" class="form-select">
+                            <option value="bus">Bus</option>
+                            <option value="cng">CNG</option>
+                            <option value="rickshaw">Rickshaw</option>
+                            <option value="mrt">MRT</option>
+                            <option value="walk">Walk</option>
+                            <option value="car">Car</option>
+                        </select>
+                    </div>
+                    <div id="routePreview" class="alert alert-info" style="display: none;">
+                        <i class="fas fa-route me-2"></i>
+                        <strong>Route Details:</strong>
+                        <span id="previewDistance"></span> km, 
+                        <span id="previewTime"></span> min, 
+                        <span id="previewCost"></span> BDT
+                    </div>
+                    <div id="noRouteWarning" class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        No route found. Please plan a route first in the <a href="/routes/planner" target="_blank">Route Planner</a>.
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitShareRoute()">Share Route</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Load current route from storage when modal opens
+function loadCurrentRouteForSharing() {
+    // Try to get from sessionStorage first, then localStorage
+    let storedRoute = sessionStorage.getItem('current_route');
+    if (!storedRoute) {
+        storedRoute = localStorage.getItem('current_route');
+    }
+    
+    if (storedRoute) {
+        try {
+            const route = JSON.parse(storedRoute);
+            
+            // Fill the form fields
+            document.getElementById('share_origin').value = route.origin || '';
+            document.getElementById('share_dest').value = route.destination || '';
+            document.getElementById('share_mode').value = route.mode || 'car';
+            
+            // Show route preview
+            document.getElementById('routePreview').style.display = 'block';
+            document.getElementById('noRouteWarning').style.display = 'none';
+            document.getElementById('previewDistance').innerText = route.distance || '?';
+            document.getElementById('previewTime').innerText = route.time || '?';
+            document.getElementById('previewCost').innerText = route.cost || '?';
+            
+            // Store the current route data globally
+            window.currentRouteForSharing = route;
+            
+        } catch (e) {
+            console.error('Error parsing stored route:', e);
+            showNoRouteWarning();
+        }
+    } else {
+        showNoRouteWarning();
+    }
+}
+
+function showNoRouteWarning() {
+    document.getElementById('routePreview').style.display = 'none';
+    document.getElementById('noRouteWarning').style.display = 'block';
+    window.currentRouteForSharing = null;
+}
+
+// Share route
+async function submitShareRoute() {
+    const routeName = document.getElementById('share_route_name').value;
+    const description = document.getElementById('share_description').value;
+    const mode = document.getElementById('share_mode').value;
+    
+    if (!routeName) {
+        showToast('Please enter a route name', 'warning');
+        return;
+    }
+    
+    // Get the stored route
+    let currentRoute = window.currentRouteForSharing;
+    
+    if (!currentRoute) {
+        // Try to get from storage again
+        let storedRoute = sessionStorage.getItem('current_route') || localStorage.getItem('current_route');
+        if (storedRoute) {
+            currentRoute = JSON.parse(storedRoute);
+        }
+    }
+    
+    if (!currentRoute || !currentRoute.origin_lat) {
+        showToast('Please plan a route first in the Route Planner page', 'warning');
+        return;
+    }
+    
+    // Show loading
+    const shareBtn = document.querySelector('#shareRouteModal .btn-primary');
+    const originalText = shareBtn.innerHTML;
+    shareBtn.innerHTML = '<div class="spinner-small"></div> ' + (window.RaastaBDI18N ? RaastaBDI18N.t('Sharing...') : 'Sharing...');
+    shareBtn.disabled = true;
+    
+    try {
+        const response = await fetch('/routes/community-routes/share', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                origin: currentRoute.origin,
+                origin_lat: currentRoute.origin_lat,
+                origin_lng: currentRoute.origin_lng,
+                destination: currentRoute.destination,
+                dest_lat: currentRoute.dest_lat,
+                dest_lng: currentRoute.dest_lng,
+                transport_mode: mode,
+                distance: currentRoute.distance,
+                time: currentRoute.time,
+                cost: currentRoute.cost,
+                route_name: routeName,
+                description: description,
+                waypoints: currentRoute.waypoints || []
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showToast('Route shared with community! +5 Karma', 'success');
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('shareRouteModal'));
+            modal.hide();
+            // Reload page to show new route
+            setTimeout(() => location.reload(), 1500);
+        } else if (data.error) {
+            showToast(data.error, 'danger');
+        }
+    } catch (error) {
+        console.error('Share error:', error);
+        showToast('Error sharing route', 'danger');
+    } finally {
+        shareBtn.innerHTML = originalText;
+        shareBtn.disabled = false;
+    }
+}
+
+// Vote on a route
+async function voteRoute(routeId, voteType) {
+    try {
+        const response = await fetch(`/routes/community-routes/vote/${routeId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ vote_type: voteType })
+        });
+        const data = await response.json();
+        if (data.success) {
+            document.getElementById(`upvote-${routeId}`).innerText = data.upvotes;
+            document.getElementById(`downvote-${routeId}`).innerText = data.downvotes;
+            showToast(`${voteType === 'upvote' ? 'Upvoted!' : 'Downvoted!'}`, 'success');
+        }
+    } catch (error) {
+        showToast('Error voting', 'danger');
+    }
+}
+
+// Use a community route
+async function useRoute(routeId) {
+    try {
+        const response = await fetch(`/routes/community-routes/${routeId}/use`, {
+            method: 'POST'
+        });
+        const data = await response.json();
+        if (data.success) {
+            showToast(data.message, 'success');
+            setTimeout(() => window.location.href = '/routes/planner', 1500);
+        } else if (data.error) {
+            showToast(data.error, 'danger');
+        }
+    } catch (error) {
+        showToast('Error using route', 'danger');
+    }
+}
+
+// View route on map
+async function viewOnMap(routeId) {
+    try {
+        const response = await fetch(`/routes/community-routes/${routeId}`);
+        const route = await response.json();
+        
+        // Store route data and redirect to planner
+        const routeData = {
+            origin: route.origin,
+            origin_lat: route.origin_lat,
+            origin_lng: route.origin_lng,
+            destination: route.destination,
+            dest_lat: route.dest_lat,
+            dest_lng: route.dest_lng,
+            mode: route.transport_mode,
+            distance: route.distance_km,
+            time: route.estimated_time,
+            cost: route.estimated_cost
+        };
+        
+        sessionStorage.setItem('current_route', JSON.stringify(routeData));
+        localStorage.setItem('current_route', JSON.stringify(routeData));
+        window.location.href = '/routes/planner';
+    } catch (error) {
+        showToast('Error loading route', 'danger');
+    }
+}
+
+// Filter routes
+function filterRoutes(type) {
+    const cards = document.querySelectorAll('.community-route-card');
+    cards.forEach(card => {
+        if (type === 'all') {
+            card.style.display = 'block';
+        } else if (type === 'verified') {
+            card.style.display = card.dataset.verified === 'True' ? 'block' : 'none';
+        } else if (type === 'top') {
+            const score = parseInt(card.dataset.score);
+            card.style.display = score >= 5 ? 'block' : 'none';
+        }
+    });
+    
+    // Update active button
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+}
+
+// Show toast notification
+function showToast(message, type) {
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type} position-fixed bottom-0 end-0 m-3`;
+    toast.style.zIndex = '9999';
+    toast.style.animation = 'fadeInUp 0.3s ease';
+    toast.style.background = type === 'success' ? '#059669' : type === 'danger' ? '#dc2626' : type === 'warning' ? '#f59e0b' : '#3b82f6';
+    toast.style.color = 'white';
+    toast.style.padding = '0.75rem 1.25rem';
+    toast.style.borderRadius = '0.5rem';
+    toast.style.fontWeight = '500';
+    toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-info-circle'} me-2"></i>${message}`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+// Also try to load route when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    // Check if there's a route in storage for debugging
+    const stored = sessionStorage.getItem('current_route') || localStorage.getItem('current_route');
+    if (stored) {
+        console.log('Found stored route:', JSON.parse(stored));
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+
+{% block title %}{{ report.title }} - RaastaBD{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    #map { height: 300px; border-radius: 0.5rem; z-index: 1; }
+    
+    .upvote-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        padding: 0.5rem 1rem;
+        border-radius: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .upvote-btn:hover {
+        background: rgba(79, 70, 229, 0.1);
+        transform: scale(1.05);
+    }
+    
+    .upvote-btn i {
+        font-size: 1.5rem;
+        color: #4f46e5;
+    }
+    
+    .upvote-count {
+        font-size: 1rem;
+        font-weight: 700;
+    }
+    
+    .report-image-container {
+        background: #f8fafc;
+        border-radius: 0.75rem;
+        overflow: hidden;
+        min-height: 300px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #e2e8f0;
+    }
+    
+    [data-theme="dark"] .report-image-container {
+        background: #0f172a;
+        border-color: #334155;
+    }
+    
+    .report-image {
+        max-width: 100%;
+        max-height: 400px;
+        object-fit: contain;
+        cursor: pointer;
+        transition: transform 0.3s ease;
+    }
+    
+    .report-image:hover {
+        transform: scale(1.02);
+    }
+    
+    .no-image-placeholder {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem;
+        color: #64748b;
+    }
+    
+    .no-image-placeholder i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+    
+    .image-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.95);
+        z-index: 10000;
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .image-modal.active {
+        display: flex;
+    }
+    
+    .image-modal img {
+        max-width: 90%;
+        max-height: 90%;
+        object-fit: contain;
+    }
+    
+    .image-modal .close-modal {
+        position: absolute;
+        top: 20px;
+        right: 40px;
+        color: white;
+        font-size: 40px;
+        cursor: pointer;
+        font-family: Arial, sans-serif;
+    }
+    
+    .image-modal .close-modal:hover {
+        color: #4f46e5;
+    }
+    
+    .badge.bg-danger { background-color: #dc2626 !important; }
+    .badge.bg-warning { background-color: #f59e0b !important; color: #1e293b !important; }
+    .badge.bg-success { background-color: #059669 !important; }
+    .badge.bg-info { background-color: #3b82f6 !important; }
+    .badge.bg-secondary { background-color: #64748b !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card fade-in-up shadow-sm">
+                <div class="card-body p-4">
+                    <!-- Header -->
+                    <div class="d-flex justify-content-between align-items-start mb-4">
+                        <div>
+                            <h2 class="mb-2">{{ report.title }}</h2>
+                            <div class="d-flex gap-2 mb-2 flex-wrap">
+                                {% if report.severity == 'critical' %}
+                                <span class="badge bg-danger">⚠️ CRITICAL</span>
+                                {% elif report.severity == 'high' %}
+                                <span class="badge bg-warning">🔴 HIGH</span>
+                                {% elif report.severity == 'medium' %}
+                                <span class="badge bg-info">🟡 MEDIUM</span>
+                                {% else %}
+                                <span class="badge bg-secondary">🟢 LOW</span>
+                                {% endif %}
+                                
+                                {% if report.status == 'resolved' %}
+                                <span class="badge bg-success">✅ RESOLVED</span>
+                                {% elif report.status == 'acknowledged' %}
+                                <span class="badge bg-primary">👀 ACKNOWLEDGED</span>
+                                {% else %}
+                                <span class="badge bg-warning">⏳ PENDING</span>
+                                {% endif %}
+                                
+                                <span class="badge bg-secondary">{{ report.damage_type|replace('_', ' ')|title }}</span>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <button class="upvote-btn" onclick="upvoteReport({{ report.id }})">
+                                <i class="fas fa-thumbs-up"></i>
+                                <span class="upvote-count" id="upvoteCount">{{ report.upvotes }}</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Image Section -->
+                    <div class="mb-4">
+                        <h5><i class="fas fa-image me-2 text-primary"></i>Report Image</h5>
+                        <div class="report-image-container">
+                            {% if report.image and report.image != 'None' %}
+                                <img src="{{ url_for('static', filename='uploads/reports/' + report.image) }}" 
+                                     class="report-image" 
+                                     alt="Report Image"
+                                     onclick="openImageModal(this.src)"
+                                     onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'no-image-placeholder\'><i class=\'fas fa-exclamation-triangle\'></i><p>Image failed to load</p></div>'">
+                            {% else %}
+                                <div class="no-image-placeholder">
+                                    <i class="fas fa-camera"></i>
+                                    <p>No image uploaded</p>
+                                    <small class="text-muted">Users can upload images when reporting issues</small>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Description -->
+                    <div class="mb-4">
+                        <h5><i class="fas fa-align-left me-2 text-primary"></i>Description</h5>
+                        <p class="text-muted" style="line-height: 1.6;">{{ report.description }}</p>
+                    </div>
+                    
+                    <!-- Location -->
+                    <div class="mb-4">
+                        <h5><i class="fas fa-map-marker-alt me-2 text-danger"></i>Location</h5>
+                        <p class="text-muted mb-2">
+                            <strong>Coordinates:</strong> {{ "%.6f"|format(report.latitude) }}, {{ "%.6f"|format(report.longitude) }}
+                        </p>
+                        <div id="map"></div>
+                    </div>
+                    
+                    <!-- Meta Info -->
+                    <div class="border-top pt-3">
+                        <div class="row text-muted small">
+                            <div class="col-6">
+                                <i class="fas fa-user me-1"></i> Reported by User #{{ report.user_id }}
+                            </div>
+                            <div class="col-6 text-end">
+                                <i class="fas fa-calendar me-1"></i> {{ report.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Actions -->
+                    <div class="mt-4 d-flex gap-2">
+                        <button class="btn btn-outline-primary" onclick="shareReport()">
+                            <i class="fas fa-share-alt me-2"></i>Share
+                        </button>
+                        <button class="btn btn-outline-danger" onclick="reportAbuse({{ report.id }})">
+                            <i class="fas fa-flag me-2"></i>Report Abuse
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Image Modal -->
+<div id="imageModal" class="image-modal" onclick="closeImageModal()">
+    <span class="close-modal">&times;</span>
+    <img id="modalImage" src="" alt="Full size image">
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// Image handling
+function openImageModal(src) {
+    const modal = document.getElementById('imageModal');
+    const modalImg = document.getElementById('modalImage');
+    modal.classList.add('active');
+    modalImg.src = src;
+}
+
+function closeImageModal() {
+    const modal = document.getElementById('imageModal');
+    modal.classList.remove('active');
+}
+
+// Upvote function
+function upvoteReport(reportId) {
+    fetch(`/reports/${reportId}/upvote`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('upvoteCount').innerText = data.upvotes;
+            showToast('Upvoted! +2 Karma to reporter', 'success');
+        }
+    })
+    .catch(error => {
+        showToast('Error upvoting', 'danger');
+    });
+}
+
+// Share report
+function shareReport() {
+    navigator.clipboard.writeText(window.location.href);
+    showToast('Report link copied to clipboard!', 'success');
+}
+
+// Report abuse
+function reportAbuse(reportId) {
+    fetch(`/reports/${reportId}/report-abuse`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(() => {
+        showToast('Thank you for reporting. We will review this.', 'info');
+    });
+}
+
+// Toast notification
+function showToast(message, type) {
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type} position-fixed bottom-0 end-0 m-3`;
+    toast.style.zIndex = '9999';
+    toast.style.animation = 'fadeInUp 0.3s ease';
+    toast.style.background = type === 'success' ? '#059669' : type === 'danger' ? '#dc2626' : '#3b82f6';
+    toast.style.color = 'white';
+    toast.style.padding = '0.75rem 1.25rem';
+    toast.style.borderRadius = '0.5rem';
+    toast.style.fontWeight = '500';
+    toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-info-circle'} me-2"></i>${message}`;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+// Initialize map - Fixed without escapejs
+const reportLat = {{ report.latitude }};
+const reportLng = {{ report.longitude }};
+const reportTitle = {{ report.title|tojson }};
+
+var map = L.map('map').setView([reportLat, reportLng], 15);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+const customIcon = L.divIcon({
+    html: '<i class="fas fa-map-marker-alt" style="font-size: 32px; color: #dc2626; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));"></i>',
+    iconSize: [32, 32],
+    popupAnchor: [0, -16]
+});
+
+L.marker([reportLat, reportLng], { icon: customIcon })
+    .addTo(map)
+    .bindPopup('<b>' + reportTitle + '</b>')
+    .openPopup();
+
+// Close modal on escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeImageModal();
+    }
+});
+</script>
+{% endblock %}

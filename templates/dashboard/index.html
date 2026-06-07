@@ -1,0 +1,430 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - RaastaBD{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 style="color: #ffffff; margin-bottom: 0.5rem; font-weight: 600;">Welcome back, {{ current_user.name }}! 👋</h2>
+                            <p style="color: rgba(255,255,255,0.9); margin-bottom: 0;">Track road conditions, report issues, and earn badges.</p>
+                        </div>
+                        <div class="text-center">
+                            <div style="font-size: 2.5rem; font-weight: bold; color: #ffffff;">{{ current_user.karma }}</div>
+                            <div style="color: rgba(255,255,255,0.8); font-size: 0.875rem;">Karma Points</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Stats Cards - User Specific -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2" style="color: #64748b !important;">My Reports</h6>
+                            <h3 class="mb-0" style="color: #1e293b !important; font-weight: 700;">{{ user_total_reports }}</h3>
+                        </div>
+                        <div style="width: 50px; height: 50px; background: rgba(79, 70, 229, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-flag-checkered" style="color: #4f46e5; font-size: 1.5rem;"></i>
+                        </div>
+                    </div>
+                    {% if user_total_reports > 0 %}
+                    <div class="mt-2">
+                        <small class="text-success">
+                            <i class="fas fa-chart-line"></i> You've submitted {{ user_total_reports }} report{% if user_total_reports > 1 %}s{% endif %}
+                        </small>
+                    </div>
+                    {% else %}
+                    <div class="mt-2">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle"></i> Submit your first report
+                        </small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2" style="color: #64748b !important;">My Resolved</h6>
+                            <h3 class="mb-0" style="color: #1e293b !important; font-weight: 700;">{{ user_resolved_reports }}</h3>
+                        </div>
+                        <div style="width: 50px; height: 50px; background: rgba(5, 150, 105, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-check-circle" style="color: #059669; font-size: 1.5rem;"></i>
+                        </div>
+                    </div>
+                    {% if user_resolved_reports > 0 %}
+                    <div class="mt-2">
+                        <small class="text-success">
+                            <i class="fas fa-trophy"></i> {{ user_resolved_reports }} of your reports resolved
+                        </small>
+                    </div>
+                    {% else %}
+                    <div class="mt-2">
+                        <small class="text-muted">
+                            <i class="fas fa-clock"></i> No resolved reports yet
+                        </small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2" style="color: #64748b !important;">My Badges</h6>
+                            <h3 class="mb-0" style="color: #1e293b !important; font-weight: 700;">{{ current_user.badge_count }}</h3>
+                        </div>
+                        <div style="width: 50px; height: 50px; background: rgba(245, 158, 11, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-medal" style="color: #f59e0b; font-size: 1.5rem;"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <small class="text-info">
+                            <i class="fas fa-star"></i> {{ current_user.karma }} total karma points
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Stats - Platform Overview -->
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);">
+                <div class="card-body p-4">
+                    <h6 style="color: #94a3b8; margin-bottom: 1rem; font-size: 0.875rem; letter-spacing: 1px;">📊 PLATFORM OVERVIEW</h6>
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <h3 style="color: #ffffff; font-weight: 700; margin-bottom: 0.5rem;">{{ system_total_reports }}</h3>
+                            <small style="color: #94a3b8;">Total Reports</small>
+                        </div>
+                        <div class="col-4">
+                            <h3 style="color: #ffffff; font-weight: 700; margin-bottom: 0.5rem;">{{ system_resolved_reports }}</h3>
+                            <small style="color: #94a3b8;">Resolved Reports</small>
+                        </div>
+                        <div class="col-4">
+                            <h3 style="color: #ffffff; font-weight: 700; margin-bottom: 0.5rem;">{{ resolution_rate }}%</h3>
+                            <small style="color: #94a3b8;">Resolution Rate</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h5 class="mb-3" style="color: #1e293b; font-weight: 600;">⚡ Quick Actions</h5>
+                    <div class="d-flex gap-3 flex-wrap">
+                        <a href="{{ url_for('reports.create_report') }}" class="btn btn-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>Report Damage
+                        </a>
+                        <a href="{{ url_for('main.map_view') }}" class="btn btn-primary">
+                            <i class="fas fa-map me-2"></i>View Map
+                        </a>
+                        <a href="{{ url_for('routes.planner') }}" class="btn btn-success">
+                            <i class="fas fa-route me-2"></i>Plan Route
+                        </a>
+                        <a href="{{ url_for('community.feed') }}" class="btn btn-info">
+                            <i class="fas fa-users me-2"></i>Community Feed
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Reports & Sidebar -->
+    <div class="row">
+        <!-- Left Column - Recent Reports -->
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-bottom" style="padding: 1rem 1.5rem;">
+                    <h5 class="mb-0" style="color: #1e293b; font-weight: 600;">📋 Recent Reports</h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_reports %}
+                        {% for report in recent_reports %}
+                        <div class="border-bottom pb-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">
+                                        <a href="{{ url_for('reports.view_report', report_id=report.id) }}" style="color: #4f46e5; text-decoration: none; font-weight: 600;">
+                                            {{ report.title }}
+                                        </a>
+                                    </h6>
+                                    <p class="small text-muted mb-2">
+                                        <i class="fas fa-map-marker-alt me-1"></i> {{ report.latitude|round(4) }}, {{ report.longitude|round(4) }}
+                                    </p>
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        {% if report.severity == 'critical' %}
+                                        <span class="badge bg-danger">CRITICAL</span>
+                                        {% elif report.severity == 'high' %}
+                                        <span class="badge bg-warning" style="color: #1e293b;">HIGH</span>
+                                        {% elif report.severity == 'medium' %}
+                                        <span class="badge bg-info">MEDIUM</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">LOW</span>
+                                        {% endif %}
+                                        
+                                        {% if report.status == 'resolved' %}
+                                        <span class="badge bg-success">RESOLVED</span>
+                                        {% elif report.status == 'acknowledged' %}
+                                        <span class="badge bg-primary">ACKNOWLEDGED</span>
+                                        {% else %}
+                                        <span class="badge bg-warning" style="color: #1e293b;">PENDING</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="text-end ms-3">
+                                    <small class="text-muted">{{ report.created_at.strftime('%Y-%m-%d') }}</small>
+                                    <div class="mt-2">
+                                        <i class="fas fa-thumbs-up" style="color: #4f46e5;"></i>
+                                        <span class="ms-1" style="color: #1e293b; font-weight: 500;">{{ report.upvotes }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-inbox fa-4x" style="color: #cbd5e1; margin-bottom: 1rem;"></i>
+                            <p class="text-muted mb-3">No reports yet. Be the first to report!</p>
+                            <a href="{{ url_for('reports.create_report') }}" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Create Report
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right Column - Sidebar -->
+        <div class="col-md-4">
+            <!-- Recent Activity -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-transparent border-bottom">
+                    <h5 class="mb-0" style="color: #1e293b; font-weight: 600;">🔄 Recent Activity</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div style="width: 40px; height: 40px; background: rgba(79, 70, 229, 0.1); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-check-circle" style="color: #4f46e5;"></i>
+                        </div>
+                        <div class="ms-3">
+                            <p class="mb-0" style="color: #1e293b; font-weight: 500;">Report submitted</p>
+                            <small class="text-muted">+10 Karma points</small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center mb-3">
+                        <div style="width: 40px; height: 40px; background: rgba(5, 150, 105, 0.1); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-star" style="color: #059669;"></i>
+                        </div>
+                        <div class="ms-3">
+                            <p class="mb-0" style="color: #1e293b; font-weight: 500;">Upvote received</p>
+                            <small class="text-muted">+2 Karma points</small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <div style="width: 40px; height: 40px; background: rgba(245, 158, 11, 0.1); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-trophy" style="color: #f59e0b;"></i>
+                        </div>
+                        <div class="ms-3">
+                            <p class="mb-0" style="color: #1e293b; font-weight: 500;">Report verified</p>
+                            <small class="text-muted">+25 Karma points</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Badge Progress -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-transparent border-bottom">
+                    <h5 class="mb-0" style="color: #1e293b; font-weight: 600;">🏆 Next Badge</h5>
+                </div>
+                <div class="card-body text-center">
+                    <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #fbbf24, #f59e0b); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem;">
+                        <i class="fas fa-gem" style="font-size: 2.5rem; color: white;"></i>
+                    </div>
+                    <h6 style="color: #1e293b; font-weight: 600; margin-bottom: 0.25rem;">Master Reporter</h6>
+                    <small class="text-muted d-block mb-3">500 Karma Required</small>
+                    
+                    {% set next_badge_karma = 500 %}
+                    {% if current_user.karma >= next_badge_karma %}
+                        {% set progress = 100 %}
+                    {% else %}
+                        {% set progress = (current_user.karma / next_badge_karma * 100)|round %}
+                    {% endif %}
+                    
+                    <div class="progress mb-2" style="height: 8px;">
+                        <div class="progress-bar" style="width: {{ progress }}%; background: linear-gradient(90deg, #4f46e5, #7c3aed);"></div>
+                    </div>
+                    <small style="color: #1e293b; font-weight: 500;">{{ current_user.karma }} / {{ next_badge_karma }} Karma</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Light mode styles */
+    .card {
+        background: #ffffff;
+    }
+    
+    .card-header {
+        background: #ffffff;
+    }
+    
+    .text-muted {
+        color: #64748b !important;
+    }
+    
+    .border-bottom {
+        border-bottom-color: #e2e8f0 !important;
+    }
+    
+    /* Dark mode styles */
+    [data-theme="dark"] .card {
+        background: #1e293b !important;
+    }
+    
+    [data-theme="dark"] .card-header {
+        background: #1e293b !important;
+        border-bottom-color: #334155 !important;
+    }
+    
+    [data-theme="dark"] .border-bottom {
+        border-bottom-color: #334155 !important;
+    }
+    
+    [data-theme="dark"] h3, 
+    [data-theme="dark"] h5, 
+    [data-theme="dark"] h6,
+    [data-theme="dark"] p:not(.text-muted) {
+        color: #f8fafc !important;
+    }
+    
+    [data-theme="dark"] .text-muted {
+        color: #94a3b8 !important;
+    }
+    
+    [data-theme="dark"] .bg-transparent {
+        background: transparent !important;
+    }
+    
+    [data-theme="dark"] .text-success {
+        color: #34d399 !important;
+    }
+    
+    [data-theme="dark"] .text-info {
+        color: #60a5fa !important;
+    }
+    
+    /* Button styles */
+    .btn-danger {
+        background-color: #dc2626;
+        border-color: #dc2626;
+        color: white;
+    }
+    
+    .btn-primary {
+        background-color: #4f46e5;
+        border-color: #4f46e5;
+        color: white;
+    }
+    
+    .btn-success {
+        background-color: #059669;
+        border-color: #059669;
+        color: white;
+    }
+    
+    .btn-info {
+        background-color: #2563eb;
+        border-color: #2563eb;
+        color: white;
+    }
+    
+    .btn-danger:hover,
+    .btn-primary:hover,
+    .btn-success:hover,
+    .btn-info:hover {
+        opacity: 0.9;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    /* Badge styles */
+    .badge.bg-danger {
+        background-color: #dc2626 !important;
+        color: white !important;
+    }
+    
+    .badge.bg-warning {
+        background-color: #f59e0b !important;
+        color: #1e293b !important;
+    }
+    
+    .badge.bg-success {
+        background-color: #059669 !important;
+        color: white !important;
+    }
+    
+    .badge.bg-info {
+        background-color: #2563eb !important;
+        color: white !important;
+    }
+    
+    .badge.bg-secondary {
+        background-color: #64748b !important;
+        color: white !important;
+    }
+    
+    .badge.bg-primary {
+        background-color: #4f46e5 !important;
+        color: white !important;
+    }
+    
+    /* Hover effects */
+    .card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.1) !important;
+    }
+    
+    /* Link styles */
+    a {
+        transition: color 0.2s ease;
+    }
+    
+    a:hover {
+        color: #7c3aed !important;
+    }
+</style>
+{% endblock %}

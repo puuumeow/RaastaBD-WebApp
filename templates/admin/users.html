@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Users - Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h2 class="mb-4"><i class="fas fa-users text-primary me-2"></i>Manage Users</h2>
+    
+    <!-- Search -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-10">
+                    <input type="text" name="search" class="form-control" placeholder="Search by name or email..." value="{{ search }}">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Search</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Karma</th>
+                            <th>Badges</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>{{ user.id }}</td>
+                            <td>{{ user.name }}</td>
+                            <td>{{ user.email }}</td>
+                            <td>
+                                <span class="badge bg-{{ 'danger' if user.role == 'admin' else 'secondary' }}">
+                                    {{ user.role|upper }}
+                                </span>
+                            </td>
+                            <td>{{ user.karma }}</td>
+                            <td>{{ user.badge_count }}</td>
+                            <td>
+                                {% if user.is_banned %}
+                                <span class="badge bg-danger">Banned</span>
+                                {% else %}
+                                <span class="badge bg-success">Active</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if not user.is_banned and user.role != 'admin' %}
+                                <form method="POST" action="{{ url_for('admin.ban_user', user_id=user.id) }}" class="d-inline">
+                                    <input type="text" name="reason" placeholder="Ban reason" class="form-control form-control-sm d-inline-block w-auto" required>
+                                    <button type="submit" class="btn btn-sm btn-warning">
+                                        <i class="fas fa-ban"></i> Ban
+                                    </button>
+                                </form>
+                                {% elif user.is_banned %}
+                                <form method="POST" action="{{ url_for('admin.unban_user', user_id=user.id) }}" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="fas fa-check"></i> Unban
+                                    </button>
+                                </form>
+                                {% endif %}
+                                
+                                {% if user.role != 'admin' and not user.is_banned %}
+                                <form method="POST" action="{{ url_for('admin.make_admin', user_id=user.id) }}" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-info">
+                                        <i class="fas fa-crown"></i> Make Admin
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

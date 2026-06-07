@@ -1,0 +1,846 @@
+{% extends "base.html" %}
+
+{% block title %}Live Map - RaastaBD{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    /* Map Container */
+    #map {
+        height: 70vh;
+        border-radius: 1rem;
+        z-index: 1;
+        width: 100%;
+    }
+    
+    /* Search Container - Fixed width and positioning */
+    .search-container {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        right: 20px;
+        z-index: 1000;
+        max-width: 400px;
+        background: white;
+        border-radius: 0.75rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        overflow: visible;
+    }
+    
+    [data-theme="dark"] .search-container {
+        background: #1e293b;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    
+    .search-input-group {
+        display: flex;
+        padding: 0.75rem;
+        gap: 0.5rem;
+        flex-wrap: nowrap;
+    }
+    
+    .search-input {
+        flex: 1;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.5rem;
+        padding: 0.75rem 1rem;
+        font-size: 0.875rem;
+        outline: none;
+        transition: all 0.3s ease;
+        background: white;
+        color: #1e293b;
+        min-width: 0;
+    }
+    
+    [data-theme="dark"] .search-input {
+        background: #0f172a;
+        border-color: #334155;
+        color: #f8fafc;
+    }
+    
+    .search-input:focus {
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+    
+    .search-btn, .location-btn {
+        background: #4f46e5;
+        border: none;
+        border-radius: 0.5rem;
+        padding: 0.75rem 1rem;
+        color: white;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        white-space: nowrap;
+    }
+    
+    .location-btn {
+        background: #059669;
+    }
+    
+    .search-btn:hover, .location-btn:hover {
+        transform: translateY(-2px);
+        opacity: 0.9;
+    }
+    
+    /* Search Results Dropdown */
+    .search-results {
+        max-height: 300px;
+        overflow-y: auto;
+        border-top: 1px solid #e2e8f0;
+        display: none;
+        background: white;
+        border-radius: 0 0 0.75rem 0.75rem;
+    }
+    
+    [data-theme="dark"] .search-results {
+        background: #1e293b;
+        border-top-color: #334155;
+    }
+    
+    .search-result-item {
+        padding: 0.75rem 1rem;
+        cursor: pointer;
+        transition: background 0.2s ease;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    
+    [data-theme="dark"] .search-result-item {
+        border-bottom-color: #334155;
+    }
+    
+    .search-result-item:hover {
+        background: #f8fafc;
+    }
+    
+    [data-theme="dark"] .search-result-item:hover {
+        background: #334155;
+    }
+    
+    .result-title {
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 0.25rem;
+    }
+    
+    [data-theme="dark"] .result-title {
+        color: #f8fafc;
+    }
+    
+    .result-address {
+        font-size: 0.75rem;
+        color: #64748b;
+    }
+    
+    [data-theme="dark"] .result-address {
+        color: #94a3b8;
+    }
+    
+    /* Map Controls */
+    .map-controls {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .map-control-btn {
+        background: white;
+        border: none;
+        border-radius: 0.5rem;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        transition: all 0.3s ease;
+        color: #1e293b;
+    }
+    
+    [data-theme="dark"] .map-control-btn {
+        background: #1e293b;
+        color: #f8fafc;
+    }
+    
+    .map-control-btn:hover {
+        transform: scale(1.05);
+        background: #4f46e5;
+        color: white;
+    }
+    
+    /* Location Picker Panel */
+    .location-picker {
+        position: absolute;
+        bottom: 20px;
+        left: 20px;
+        right: 20px;
+        z-index: 1000;
+        background: white;
+        border-radius: 0.75rem;
+        padding: 1rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        max-width: 300px;
+    }
+    
+    [data-theme="dark"] .location-picker {
+        background: #1e293b;
+    }
+    
+    .location-picker h6 {
+        margin-bottom: 0.75rem;
+        color: #1e293b;
+        font-weight: 600;
+    }
+    
+    [data-theme="dark"] .location-picker h6 {
+        color: #f8fafc;
+    }
+    
+    .coord-display {
+        background: #f8fafc;
+        padding: 0.75rem;
+        border-radius: 0.5rem;
+        font-family: monospace;
+        font-size: 0.875rem;
+        margin-bottom: 0.75rem;
+    }
+    
+    [data-theme="dark"] .coord-display {
+        background: #0f172a;
+        color: #cbd5e1;
+    }
+    
+    .coord-display p {
+        margin-bottom: 0.25rem;
+    }
+    
+    .coord-label {
+        font-weight: 600;
+        color: #4f46e5;
+    }
+    
+    .coord-info {
+        font-size: 0.75rem;
+        color: #64748b;
+        margin-top: 0.5rem;
+    }
+    
+    [data-theme="dark"] .coord-info {
+        color: #94a3b8;
+    }
+    
+    /* Report Buttons */
+    .report-buttons {
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+        z-index: 1000;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+    
+    .btn-report-quick {
+        border: none;
+        border-radius: 2rem;
+        padding: 0.75rem 1.25rem;
+        font-weight: 600;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        transition: all 0.3s ease;
+        cursor: pointer;
+        font-size: 0.875rem;
+    }
+    
+    .btn-report-quick:hover {
+        transform: translateY(-2px);
+    }
+    
+    .btn-damage {
+        background: #dc2626;
+        color: white;
+    }
+    
+    .btn-traffic {
+        background: #f59e0b;
+        color: white;
+    }
+    
+    /* Loading Spinner */
+    .spinner-small {
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255,255,255,0.3);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 0.6s linear infinite;
+        display: inline-block;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+    
+    /* Popup styling for dark mode */
+    .leaflet-popup-content-wrapper {
+        background: white;
+        color: #1e293b;
+    }
+    
+    [data-theme="dark"] .leaflet-popup-content-wrapper {
+        background: #1e293b;
+        color: #f8fafc;
+    }
+    
+    [data-theme="dark"] .leaflet-popup-tip {
+        background: #1e293b;
+    }
+    
+    .leaflet-popup-content .btn-primary {
+        background: #4f46e5;
+        color: white;
+        border: none;
+        padding: 0.25rem 0.75rem;
+        border-radius: 0.375rem;
+        cursor: pointer;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .search-container {
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            max-width: calc(100% - 20px);
+        }
+        
+        .search-input-group {
+            flex-wrap: wrap;
+        }
+        
+        .search-btn, .location-btn {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.75rem;
+        }
+        
+        .map-controls {
+            top: 10px;
+            right: 10px;
+        }
+        
+        .map-control-btn {
+            width: 35px;
+            height: 35px;
+        }
+        
+        .report-buttons {
+            bottom: 10px;
+            right: 10px;
+        }
+        
+        .btn-report-quick {
+            padding: 0.5rem 1rem;
+            font-size: 0.75rem;
+        }
+        
+        .location-picker {
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            max-width: calc(100% - 20px);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="position-relative" style="height: 70vh;">
+        <div id="map" style="height: 100%; width: 100%;"></div>
+        
+        <!-- Search Bar -->
+        <div class="search-container">
+            <div class="search-input-group">
+                <input type="text" id="searchInput" class="search-input" placeholder="Search for a location in Bangladesh..." onkeypress="handleKeyPress(event)">
+                <button class="search-btn" onclick="searchLocation()">
+                    <i class="fas fa-search"></i> <span class="d-none d-sm-inline">Search</span>
+                </button>
+                <button class="location-btn" onclick="getUserLocation()">
+                    <i class="fas fa-location-dot"></i> <span class="d-none d-sm-inline">My Location</span>
+                </button>
+            </div>
+            <div id="searchResults" class="search-results"></div>
+        </div>
+        
+        <!-- Map Controls -->
+        <div class="map-controls">
+            <button class="map-control-btn" onclick="zoomIn()" title="Zoom In">
+                <i class="fas fa-plus"></i>
+            </button>
+            <button class="map-control-btn" onclick="zoomOut()" title="Zoom Out">
+                <i class="fas fa-minus"></i>
+            </button>
+            <button class="map-control-btn" onclick="toggleHeatmap()" title="Toggle Reports">
+                <i class="fas fa-layer-group"></i>
+            </button>
+            <button class="map-control-btn" onclick="resetMap()" title="Reset View">
+                <i class="fas fa-home"></i>
+            </button>
+            <button class="map-control-btn" onclick="clearSelectedMarker()" title="Clear Selection">
+                <i class="fas fa-trash-alt"></i>
+            </button>
+        </div>
+        
+        <!-- Location Picker Panel -->
+        <div class="location-picker" id="locationPicker" style="display: none;">
+            <h6><i class="fas fa-map-pin text-primary me-2"></i>Selected Location</h6>
+            <div class="coord-display">
+                <p><span class="coord-label">Latitude:</span> <span id="selectedLat">-</span></p>
+                <p><span class="coord-label">Longitude:</span> <span id="selectedLng">-</span></p>
+                <p class="coord-info">
+                    <i class="fas fa-info-circle"></i> Click anywhere on map to select location
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-primary btn-sm flex-grow-1" onclick="copyCoordinates()">
+                    <i class="fas fa-copy me-1"></i>Copy
+                </button>
+                <button class="btn btn-success btn-sm flex-grow-1" onclick="reportFromMap()">
+                    <i class="fas fa-flag me-1"></i>Report Issue
+                </button>
+            </div>
+        </div>
+        
+        <!-- Quick Report Buttons -->
+        <div class="report-buttons">
+            <button class="btn-report-quick btn-damage" onclick="quickReport('damage')">
+                <i class="fas fa-exclamation-triangle me-2"></i>Report Damage
+            </button>
+            <button class="btn-report-quick btn-traffic" onclick="quickReport('traffic')">
+                <i class="fas fa-car-side me-2"></i>Report Traffic
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Report Modal -->
+<div class="modal fade" id="reportModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reportModalTitle">Report Issue</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="reportForm" enctype="multipart/form-data">
+                    <input type="hidden" id="report_type" name="report_type">
+                    <input type="hidden" id="latitude" name="latitude">
+                    <input type="hidden" id="longitude" name="longitude">
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Title</label>
+                        <input type="text" id="title" name="title" class="form-control" required placeholder="Enter report title">
+                    </div>
+                    
+                    <div class="mb-3" id="damage_type_div">
+                        <label class="form-label fw-semibold">Damage Type</label>
+                        <select id="damage_type" name="damage_type" class="form-select">
+                            <option value="pothole">🕳️ Pothole</option>
+                            <option value="broken_road">💔 Broken Road</option>
+                            <option value="waterlogging">💧 Waterlogging</option>
+                            <option value="debris">🗑️ Debris</option>
+                            <option value="other">❓ Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3" id="congestion_div" style="display:none;">
+                        <label class="form-label fw-semibold">Congestion Level</label>
+                        <select id="congestion_level" name="congestion_level" class="form-select">
+                            <option value="light">🟢 Light Traffic</option>
+                            <option value="moderate">🟡 Moderate</option>
+                            <option value="heavy">🟠 Heavy Traffic</option>
+                            <option value="gridlock">🔴 Gridlock</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Severity</label>
+                        <select id="severity" name="severity" class="form-select">
+                            <option value="low">🟢 Low</option>
+                            <option value="medium">🟡 Medium</option>
+                            <option value="high">🟠 High</option>
+                            <option value="critical">🔴 Critical</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Description</label>
+                        <textarea id="description" name="description" class="form-control" rows="3" required placeholder="Describe the issue in detail..."></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Image (Optional)</label>
+                        <input type="file" id="image" name="image" class="form-control" accept="image/*">
+                        <div id="imagePreview" class="mt-2"></div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-map-marker-alt me-2"></i>
+                        <strong>Selected Location:</strong>
+                        <span id="modalLocation">No location selected</span>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitReport()">Submit Report</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+let map;
+let selectedMarker = null;
+let currentLocation = null;
+let reportsLayer;
+let trafficLayer;
+
+// Initialize map
+function initMap() {
+    map = L.map('map').setView([23.8103, 90.4125], 13);
+    
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> contributors',
+        subdomains: 'abcd',
+        maxZoom: 19
+    }).addTo(map);
+    
+    map.on('click', function(e) {
+        selectLocation(e.latlng.lat, e.latlng.lng);
+    });
+    
+    reportsLayer = L.layerGroup().addTo(map);
+    trafficLayer = L.layerGroup().addTo(map);
+    
+    loadReports();
+    loadTraffic();
+}
+
+// Search location
+async function searchLocation() {
+    const query = document.getElementById('searchInput').value.trim();
+    if (!query) {
+        showToast('Please enter a location to search', 'warning');
+        return;
+    }
+    
+    const searchBtn = document.querySelector('.search-btn');
+    const originalText = searchBtn.innerHTML;
+    searchBtn.innerHTML = '<div class="spinner-small"></div>';
+    searchBtn.disabled = true;
+    
+    try {
+        const response = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}, Bangladesh&format=json&limit=5&addressdetails=1`);
+        const data = await response.json();
+        
+        const resultsDiv = document.getElementById('searchResults');
+        
+        if (data.length === 0) {
+            resultsDiv.innerHTML = '<div class="search-result-item">No results found. Try a different location.</div>';
+            resultsDiv.style.display = 'block';
+        } else {
+            resultsDiv.innerHTML = data.map(place => `
+                <div class="search-result-item" onclick="goToLocation(${place.lat}, ${place.lon}, '${place.display_name.replace(/'/g, "\\'")}')">
+                    <div class="result-title">${place.display_name.split(',')[0]}</div>
+                    <div class="result-address">${place.display_name}</div>
+                </div>
+            `).join('');
+            resultsDiv.style.display = 'block';
+        }
+        
+        setTimeout(() => {
+            document.addEventListener('click', function closeResults(e) {
+                if (!resultsDiv.contains(e.target) && !document.querySelector('.search-input').contains(e.target)) {
+                    resultsDiv.style.display = 'none';
+                    document.removeEventListener('click', closeResults);
+                }
+            });
+        }, 100);
+        
+    } catch (error) {
+        showToast('Error searching location', 'danger');
+    } finally {
+        searchBtn.innerHTML = originalText;
+        searchBtn.disabled = false;
+    }
+}
+
+function goToLocation(lat, lng, name) {
+    map.setView([parseFloat(lat), parseFloat(lng)], 16);
+    selectLocation(parseFloat(lat), parseFloat(lng));
+    document.getElementById('searchResults').style.display = 'none';
+    document.getElementById('searchInput').value = name.split(',')[0];
+    showToast(`📍 Moved to ${name.split(',')[0]}`, 'success');
+}
+
+function handleKeyPress(event) {
+    if (event.key === 'Enter') {
+        searchLocation();
+    }
+}
+
+// Get user location
+function getUserLocation() {
+    const locationBtn = document.querySelector('.location-btn');
+    const originalText = locationBtn.innerHTML;
+    locationBtn.innerHTML = '<div class="spinner-small"></div>';
+    locationBtn.disabled = true;
+    
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                map.setView([lat, lng], 16);
+                selectLocation(lat, lng);
+                showToast('📍 Found your current location!', 'success');
+                locationBtn.innerHTML = originalText;
+                locationBtn.disabled = false;
+                
+                fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.display_name) {
+                            document.getElementById('searchInput').value = data.display_name.split(',')[0];
+                        }
+                    });
+            },
+            function(error) {
+                let errorMessage = 'Unable to get location';
+                if (error.code === error.PERMISSION_DENIED) {
+                    errorMessage = 'Please allow location access';
+                }
+                showToast(errorMessage, 'danger');
+                locationBtn.innerHTML = originalText;
+                locationBtn.disabled = false;
+            }
+        );
+    } else {
+        showToast('Geolocation not supported', 'danger');
+        locationBtn.innerHTML = originalText;
+        locationBtn.disabled = false;
+    }
+}
+
+// Select location
+function selectLocation(lat, lng) {
+    if (selectedMarker) {
+        map.removeLayer(selectedMarker);
+    }
+    
+    const customIcon = L.divIcon({
+        html: '<i class="fas fa-map-marker-alt" style="font-size: 32px; color: #4f46e5; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));"></i>',
+        iconSize: [32, 32],
+        popupAnchor: [0, -16],
+        className: 'custom-marker'
+    });
+    
+    selectedMarker = L.marker([lat, lng], {
+        draggable: true,
+        icon: customIcon
+    }).addTo(map);
+    
+    selectedMarker.on('dragend', function(e) {
+        const pos = e.target.getLatLng();
+        updateLocationDisplay(pos.lat, pos.lng);
+    });
+    
+    selectedMarker.bindPopup(`
+        <b>📍 Selected Location</b><br>
+        Lat: ${lat.toFixed(6)}<br>
+        Lng: ${lng.toFixed(6)}<br>
+        <button onclick="reportFromMap()" class="btn btn-primary btn-sm mt-2" style="background: #4f46e5; color: white; border: none; padding: 4px 12px; border-radius: 6px; cursor: pointer;">Report Here</button>
+    `).openPopup();
+    
+    updateLocationDisplay(lat, lng);
+    document.getElementById('locationPicker').style.display = 'block';
+}
+
+function updateLocationDisplay(lat, lng) {
+    document.getElementById('selectedLat').innerText = lat.toFixed(6);
+    document.getElementById('selectedLng').innerText = lng.toFixed(6);
+    document.getElementById('latitude').value = lat;
+    document.getElementById('longitude').value = lng;
+    currentLocation = { lat: lat, lng: lng };
+}
+
+function clearSelectedMarker() {
+    if (selectedMarker) {
+        map.removeLayer(selectedMarker);
+        selectedMarker = null;
+    }
+    document.getElementById('locationPicker').style.display = 'none';
+}
+
+function copyCoordinates() {
+    const lat = document.getElementById('selectedLat').innerText;
+    const lng = document.getElementById('selectedLng').innerText;
+    navigator.clipboard.writeText(`${lat}, ${lng}`);
+    showToast('Coordinates copied!', 'success');
+}
+
+function zoomIn() { map.zoomIn(); }
+function zoomOut() { map.zoomOut(); }
+
+function loadReports() {
+    fetch(`/api/reports/nearby?lat=${map.getCenter().lat}&lng=${map.getCenter().lng}`)
+        .then(response => response.json())
+        .then(reports => {
+            reportsLayer.clearLayers();
+            reports.forEach(report => {
+                let color = report.severity === 'critical' ? '#dc2626' : 
+                           report.severity === 'high' ? '#f59e0b' : '#3b82f6';
+                let marker = L.marker([report.latitude, report.longitude], {
+                    icon: L.divIcon({
+                        html: `<i class="fas fa-exclamation-triangle" style="color:${color};font-size:24px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3));"></i>`,
+                        iconSize: [24, 24]
+                    })
+                }).bindPopup(`
+                    <b>${report.title}</b><br>
+                    Severity: ${report.severity_label}<br>
+                    <a href="/reports/${report.id}" class="btn btn-primary btn-sm mt-2" style="background: #4f46e5; color: white; text-decoration: none; padding: 4px 12px; border-radius: 6px; display: inline-block;">View</a>
+                `);
+                reportsLayer.addLayer(marker);
+            });
+        });
+}
+
+function loadTraffic() {
+    fetch(`/api/traffic/nearby?lat=${map.getCenter().lat}&lng=${map.getCenter().lng}`)
+        .then(response => response.json())
+        .then(traffic => {
+            trafficLayer.clearLayers();
+            traffic.forEach(t => {
+                let color = t.congestion_level === 'gridlock' ? '#b91c1c' :
+                           t.congestion_level === 'heavy' ? '#dc2626' :
+                           t.congestion_level === 'moderate' ? '#f59e0b' : '#10b981';
+                let marker = L.marker([t.latitude, t.longitude], {
+                    icon: L.divIcon({
+                        html: `<i class="fas fa-car" style="color:${color};font-size:24px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3));"></i>`,
+                        iconSize: [24, 24]
+                    })
+                }).bindPopup(`<b>Traffic:</b> ${t.congestion_label}`);
+                trafficLayer.addLayer(marker);
+            });
+        });
+}
+
+function toggleHeatmap() {
+    if (map.hasLayer(reportsLayer)) {
+        map.removeLayer(reportsLayer);
+        map.removeLayer(trafficLayer);
+        showToast('Reports hidden', 'info');
+    } else {
+        map.addLayer(reportsLayer);
+        map.addLayer(trafficLayer);
+        showToast('Reports visible', 'success');
+    }
+}
+
+function resetMap() {
+    map.setView([23.8103, 90.4125], 13);
+    clearSelectedMarker();
+    showToast('Map reset to Dhaka', 'info');
+}
+
+function quickReport(type) {
+    if (!selectedMarker) {
+        showToast('Please click on the map to select a location first!', 'warning');
+        return;
+    }
+    
+    document.getElementById('report_type').value = type;
+    document.getElementById('reportModalTitle').innerHTML = type === 'damage' ? 'Report Road Damage' : 'Report Traffic Jam';
+    
+    if (type === 'damage') {
+        document.getElementById('damage_type_div').style.display = 'block';
+        document.getElementById('congestion_div').style.display = 'none';
+    } else {
+        document.getElementById('damage_type_div').style.display = 'none';
+        document.getElementById('congestion_div').style.display = 'block';
+    }
+    
+    const lat = document.getElementById('selectedLat').innerText;
+    const lng = document.getElementById('selectedLng').innerText;
+    document.getElementById('modalLocation').innerHTML = `Lat: ${lat}, Lng: ${lng}`;
+    
+    new bootstrap.Modal(document.getElementById('reportModal')).show();
+}
+
+function reportFromMap() {
+    quickReport('damage');
+}
+
+function submitReport() {
+    const form = document.getElementById('reportForm');
+    const formData = new FormData(form);
+    
+    fetch('/reports/create', {
+        method: 'POST',
+        body: formData
+    }).then(response => {
+        if (response.redirected) {
+            window.location.href = response.url;
+        }
+    });
+}
+
+function showToast(message, type) {
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type} position-fixed bottom-0 end-0 m-3`;
+    toast.style.zIndex = '9999';
+    toast.style.animation = 'fadeInUp 0.3s ease';
+    toast.style.background = type === 'success' ? '#059669' : type === 'danger' ? '#dc2626' : type === 'warning' ? '#f59e0b' : '#3b82f6';
+    toast.style.color = 'white';
+    toast.style.padding = '0.75rem 1.25rem';
+    toast.style.borderRadius = '0.5rem';
+    toast.style.fontWeight = '500';
+    toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'danger' ? 'fa-times-circle' : 'fa-info-circle'} me-2"></i>${message}`;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+document.getElementById('image')?.addEventListener('change', function(e) {
+    const preview = document.getElementById('imagePreview');
+    if (e.target.files && e.target.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.innerHTML = `<img src="${e.target.result}" style="max-width: 100%; max-height: 200px; border-radius: 0.5rem; border: 1px solid #e2e8f0;">`;
+        };
+        reader.readAsDataURL(e.target.files[0]);
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    initMap();
+    map.on('moveend', function() {
+        loadReports();
+        loadTraffic();
+    });
+});
+</script>
+{% endblock %}

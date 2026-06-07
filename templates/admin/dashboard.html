@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - RaastaBD{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h2 class="mb-4"><i class="fas fa-shield-alt text-primary me-2"></i>Admin Dashboard</h2>
+    
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Total Users</h6>
+                    <h2 class="mb-0">{{ total_users }}</h2>
+                    <small>Active: {{ active_users }} | Banned: {{ banned_users }}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Pending Reports</h6>
+                    <h2 class="mb-0">{{ pending_reports }}</h2>
+                    <small>Need review</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Resolved Reports</h6>
+                    <h2 class="mb-0">{{ resolved_reports }}</h2>
+                    <small>Total: {{ total_reports }}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Acknowledged</h6>
+                    <h2 class="mb-0">{{ acknowledged_reports }}</h2>
+                    <small>Under review</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="mb-3">Quick Actions</h5>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <a href="{{ url_for('admin.manage_reports') }}?status=pending" class="btn btn-warning">
+                            <i class="fas fa-clock me-2"></i>Review Pending Reports
+                        </a>
+                        <a href="{{ url_for('admin.manage_users') }}" class="btn btn-primary">
+                            <i class="fas fa-users me-2"></i>Manage Users
+                        </a>
+                        <a href="{{ url_for('admin.moderation_logs') }}" class="btn btn-secondary">
+                            <i class="fas fa-history me-2"></i>View Logs
+                        </a>
+                        <a href="{{ url_for('admin.manage_badges') }}" class="btn btn-info">
+                            <i class="fas fa-medal me-2"></i>Manage Badges
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Reports -->
+    <div class="row">
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Recent Reports</h5>
+                </div>
+                <div class="card-body">
+                    {% for report in recent_reports %}
+                    <div class="border-bottom pb-3 mb-3">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>{{ report.title }}</strong>
+                                <div class="small text-muted">
+                                    By User #{{ report.user_id }} | {{ report.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                </div>
+                                <div class="mt-1">
+                                    <span class="badge bg-{{ 'danger' if report.severity == 'critical' else 'warning' if report.severity == 'high' else 'info' }}">
+                                        {{ report.severity|upper }}
+                                    </span>
+                                    <span class="badge bg-{{ 'warning' if report.status == 'pending' else 'info' if report.status == 'acknowledged' else 'success' if report.status == 'resolved' else 'danger' }}">
+                                        {{ report.status|upper }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div>
+                                <a href="{{ url_for('admin.manage_reports') }}" class="btn btn-sm btn-outline-primary">Review</a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Moderation Logs -->
+        <div class="col-md-5">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Recent Activity</h5>
+                </div>
+                <div class="card-body">
+                    {% for log in recent_moderations %}
+                    <div class="border-bottom pb-2 mb-2">
+                        <div class="small">
+                            <strong>{{ log.action_label }}</strong>
+                            <span class="text-muted">by {{ log.admin_name }}</span>
+                        </div>
+                        <div class="small text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                        {% if log.reason %}
+                        <div class="small">Reason: {{ log.reason }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
